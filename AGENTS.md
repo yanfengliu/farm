@@ -6,8 +6,6 @@ A desktop-first browser idle farming game: the player plans and expands a small 
 
 Stack: Vite + TypeScript + civ-engine + Phaser + Vitest. The simulation is deterministic and testable; Phaser renders sprites and camera movement; DOM overlays render the HUD, toolbars, side panels, and settings surfaces.
 
-Desktop-first: do not add mobile-specific scope unless the user asks.
-
 <!-- FLEET-CANON:BEGIN sha=870b9c6be9bd generated from ../fleet/FLEET.md by `npm run sync-canon` — do not edit inside this block; this repo's own rules go in docs/policies/local-rules.md -->
 ## Fleet constitution
 
@@ -56,27 +54,16 @@ The designated coordinator reads `../fleet/docs/skills/coordinator.md` before pl
 
 `npm test` · `npm run typecheck` · `npm run lint` · `npm run build` — all four before every code commit; smallest meaningful check while iterating. Dependency audit gate: `npm audit --audit-level=high` (full tree and `--omit=dev`).
 
-## Session start
-
-Read `docs/devlog/summary.md` and `docs/architecture/architecture.md` before starting work. Of the summary, read the newest ten entries, which are at its top; of architecture.md, read its section map, then only the sections the work needs.
-
 ## Invariants & boundaries
 
-- Layout: `src/game/simulation` (civ-engine world, commands, systems, state projection) · `src/game/content` (crops, tiers, prices, starting map, tuning constants) · `src/phaser/scenes` (scene orchestration only) + `src/phaser/view` (sprite, camera, tile rendering helpers) · `src/ui` (DOM HUD, toolbar, panels) · `src/persistence` (localStorage save/load boundary) · `src/debug` (render_game_to_text and structured debug helpers) · `src/annotations` (annotation selection/capture model) · `tests/` (headless simulation contracts plus browser, phaser, persistence, and annotation suites).
-- `game/simulation/` owns game rules, entities, inventory, crops, workers, milestones, and saveable state. Phaser scenes contain no gameplay rules — they read projected snapshots and submit typed commands. DOM UI never mutates simulation state directly — it submits commands through the same bridge as hotkeys and canvas input. Save files contain serializable simulation state, not renderer objects.
+- `src/game/simulation/` owns deterministic game rules, entities, inventory, crops, workers, milestones, and saveable state; it must not import Phaser/UI or touch DOM globals (`tests/testing/architectureBoundaries.test.ts`). Phaser scenes contain no gameplay rules — they read projected snapshots and submit typed commands. DOM UI never mutates simulation state directly — it submits commands through the same bridge as hotkeys and canvas input. Save files contain serializable simulation state, not renderer objects.
 - TDD for deterministic simulation and user-facing contracts: write or update the failing test first, watch it fail, then implement the smallest passing change.
 - Gameplay numbers live in `src/game/content/` — no magic numbers scattered through systems.
 - Files under 500 LOC (hard ceiling 1000) — split god-objects by lifecycle/role before they become hard to scan.
 - Expose `window.render_game_to_text()`, `window.advanceTime(ms)`, and `window.__farmDebug.getState()` for automated playtesting.
-- Do not ship a visual feature without browser evidence (screenshot or Playwright verification); check that text fits and UI elements do not overlap at desktop and smaller desktop-like viewport sizes.
-- If an external CLI reviewer is unavailable for high-risk work, proceed with the in-process adversarial pass and record the limitation in the devlog.
+- Check that text fits and UI elements do not overlap at desktop and smaller desktop-like viewport sizes.
 
 ## Conventions
 
 - `docs/design/game-design.md` — gameplay rules and product direction; `docs/design/roadmap.md` — milestone ordering. Read before changing the relevant system.
-- `docs/architecture/architecture.md` — boundaries and data flow; `docs/architecture/decisions.md` — durable architectural decisions; `docs/architecture/drift-log.md` — architecture drift log.
-- Devlog: `docs/devlog/summary.md` (current project history) plus dated per-day files under `docs/devlog/detailed/`.
-- `docs/changelog.md` — user-visible changes get an entry.
-- `docs/debug.md` — browser debug API guide; `docs/testing-playtest.md` — testing and playtest guide.
-- `docs/learning/lessons.md` — per the fleet evidence-anchor rule; a queue, empty at rest. `docs/learning/gate-proofs.md` — for each retired lesson, the gate that replaced it and the mutation proving that gate goes red. `../fleet/canon-candidates.md` — fleet-wide knowledge staged for the constitution.
 - `docs/policies/local-rules.md` — rules true for this repo only, never fleet canon.
